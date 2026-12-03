@@ -1,0 +1,22 @@
+name: cc-waxcomb-lab-waxcomb-07
+services:
+  waxcomb:
+    build: ./backend
+    container_name: cc-waxcomb-lab-waxcomb-07
+    ports: ["13606:13600"]
+    volumes:
+      - waxcomb_sqlite:/data
+      - ./frontend:/app/frontend:ro
+    environment:
+      WAXCOMB_DATA: /data
+      WAXCOMB_PORT: "13600"
+      PYTHONPATH: /app/backend
+      WAXCOMB_FRONTEND: /app/frontend
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:13600/login', timeout=5)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+volumes:
+  waxcomb_sqlite:

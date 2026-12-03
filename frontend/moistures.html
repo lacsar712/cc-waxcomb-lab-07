@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>蜂巢脾蜜检台 · 水分折射</title>
+  <link rel="stylesheet" href="/static/css/waxcomb.css" />
+</head>
+<body class="wax-shell">
+  <main class="wax-main">
+    <header class="wax-head">
+      <h1>水分折射</h1>
+      <p class="muted">水分折射；草稿蜂群禁测；未测禁掺假筛查</p>
+      <p id="session-banner" class="muted">加载会话…</p>
+    </header>
+    <div id="flash-bar" class="flash hidden"></div>
+    <section class="card">
+      <div class="card-head"><h2>蜂场数据</h2><button type="button" id="btn-refresh">刷新</button></div>
+      <div id="data-table"></div>
+    </section>
+    <section class="card">
+      <h2>本工序写入</h2>
+      <form id="action-form" class="grid-form" data-write-only>
+        <label>折射号<input name="refract_no" type="text" required /></label>
+        <label>班次号<input name="shift_no" type="text" required /></label>
+        <label>糖度<input name="brix" type="number" required /></label>
+        <label>状态<input name="status" type="text" required /></label>
+        <label>备注<input name="note" type="text" /></label>
+        <button type="submit" data-write-only>提交写入</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2>工序汇总</h2>
+      <pre id="summary-box" class="mono"></pre>
+      <p class="muted">主链：蜂群册 → 采蜜班次 → 巢脾抽检 → 摇蜜落桶 → 水分折射 → 掺假筛查 → 灌装批 → 标签封存</p>
+    </section>
+    <section class="card">
+      <h2>班次联读</h2>
+      <div class="row">
+        <label>采蜜班次号<input id="cross-shift" placeholder="例如 SH-梅林01" /></label>
+        <button type="button" id="btn-cross">联读</button>
+      </div>
+      <pre id="cross-out" class="mono"></pre>
+      <div id="readiness-box" class="muted" style="margin-top:10px"></div>
+    </section>
+    <section class="card">
+      <h2>阻断队列（只读）</h2>
+      <div id="triage-hint" class="muted">加载中…</div>
+    </section>
+  </main>
+  <nav class="wax-bottom" id="wax-bottom"><span class="brand">蜂巢脾蜜检</span><a href="/hives.html">蜂群册</a><a href="/harvests.html">采蜜班次</a><a href="/combs.html">巢脾抽检</a><a href="/extracts.html">摇蜜落桶</a><a href="/moistures.html" class="active">水分折射</a><a href="/adulterations.html">掺假筛查</a><a href="/fills.html">灌装批</a><a href="/labels.html">标签封存</a><button type="button" id="btn-logout">退出</button></nav>
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/pages/moistures.js"></script>
+</body>
+</html>
