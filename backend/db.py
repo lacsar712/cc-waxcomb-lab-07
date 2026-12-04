@@ -59,6 +59,11 @@ CREATE TABLE IF NOT EXISTS audit_log(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   table_name TEXT, row_id INTEGER, action TEXT, detail TEXT, actor TEXT, created_at TEXT
 );
+-- f07/wl：同批打签单轨——一个灌装批至多一条「已封存」正式标签行。
+-- 草稿/作废行不受限；并发抢打时由该部分唯一索引做最终硬闸。
+CREATE UNIQUE INDEX IF NOT EXISTS ux_label_seal_one_official_per_fill
+  ON label_seal(fill_no) WHERE status = '已封存';
+CREATE INDEX IF NOT EXISTS idx_fill_batch_status ON fill_batch(status);
 """
 
 
@@ -68,8 +73,10 @@ def now_iso() -> str:
 
 def connect() -> sqlite3.Connection:
     DATA.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=8.0)
     conn.row_factory = sqlite3.Row
+    # 两路贴标员并发写同一批时，写锁等待而非立刻 database is locked
+    conn.execute("PRAGMA busy_timeout=8000")
     return conn
 
 

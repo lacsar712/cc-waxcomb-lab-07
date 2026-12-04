@@ -56,6 +56,22 @@ def readiness_from_snapshot(snap: dict[str, Any]) -> dict[str, Any]:
     checks.append({"code": "fill", "title": "可否灌装", "ok": fill_ok, "detail": fill_msg})
 
     seal_ok, seal_msg = can_seal_label(_st(fill), _st(adul), _st(label))
+    official_label = snap.get("official_label") or None
+    if official_label and str(official_label.get("status") or "") == "已封存":
+        # Track A 单轨：该灌装批已有正式封存行，齐套灯与 label_svc 写口闸同判
+        # 「不可再封」，杜绝灯显绿而写口拒的假绿（即使最新一行是草稿/作废）。
+        seal_ok = False
+        seal_msg = (
+            f"灌装批 {fill.get('fill_no') or official_label.get('fill_no') or '?'} "
+            f"已有正式封存标签「{official_label.get('label_no')}」：同批打签单轨，禁止重复封存"
+        )
+    elif not seal_ok and fill:
+        # f07/wl：拒因必须把灌装批号与当前灌装态带到齐套灯上，
+        # 标签席一眼认出「待灌」而非泛泛的「未灌装」，杜绝把待灌涂成可打签绿。
+        seal_msg = (
+            f"{seal_msg}（灌装批 {fill.get('fill_no') or '?'} "
+            f"当前状态「{_st(fill) or '未知'}」）"
+        )
     checks.append({"code": "seal_label", "title": "可否封标签", "ok": seal_ok, "detail": seal_msg})
 
     checks.append({

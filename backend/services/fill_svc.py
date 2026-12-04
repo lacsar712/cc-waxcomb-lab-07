@@ -19,6 +19,32 @@ def get_item(item_id: int) -> dict[str, Any] | None:
     return dict(r) if r else None
 
 
+def get_by_fill_no(fill_no: str) -> dict[str, Any] | None:
+    """按灌装号取最近一条灌装批（标签写口跨表对读用）。"""
+    if not fill_no:
+        return None
+    with connect() as conn:
+        r = conn.execute(
+            "SELECT * FROM fill_batch WHERE fill_no=? ORDER BY id DESC LIMIT 1", (fill_no,)
+        ).fetchone()
+    return dict(r) if r else None
+
+
+def filled_fill_nos() -> set[str]:
+    """已灌集合：状态处于「灌装中/已完成」的灌装号；「待灌」一律剔出。
+
+    标签席齐套灯与 label_svc 封签裁决只挂这个已灌索引（Track A 正式单轨）。
+    """
+    from services.policy import FILL_SEALABLE_STATUSES
+    ph = ", ".join("?" for _ in FILL_SEALABLE_STATUSES)
+    with connect() as conn:
+        rows = conn.execute(
+            f"SELECT fill_no FROM fill_batch WHERE status IN ({ph})",
+            tuple(FILL_SEALABLE_STATUSES),
+        ).fetchall()
+    return {str(r["fill_no"]) for r in rows}
+
+
 def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
     data = dict(payload or {})
     data.setdefault("status", '待灌')
@@ -58,11 +84,14 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
 def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     if not status:
         raise ValueError("状态不能为空")
-    from services.policy import transition_note, validate_status
+    from services.policy import can_rollback_fill, transition_note, validate_status
     validate_status("fill_batch", status)
     old = get_item(item_id)
     if not old:
         raise ValueError("记录不存在")
+    rollback_ok, rollback_msg = can_rollback_fill(str(old.get("status") or ""), status)
+    if not rollback_ok:
+        raise ValueError(rollback_msg)
     with connect() as conn:
         conn.execute(
             "UPDATE fill_batch SET status=?, updated_at=? WHERE id=?",

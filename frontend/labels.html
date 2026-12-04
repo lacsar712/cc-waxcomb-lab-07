@@ -19,12 +19,21 @@
       <div id="data-table"></div>
     </section>
     <section class="card">
+      <div class="card-head"><h2>打签拒因账册（seal_rejected 只读）</h2><button type="button" id="btn-refresh-rej">刷新拒因</button></div>
+      <p class="muted">未灌装/重复单轨的打签请求不产生正式标签行，拒因在此留痕，与标签列表、灌装详情对读。</p>
+      <div id="rejection-table"></div>
+    </section>
+    <section class="card">
       <h2>本工序写入</h2>
       <form id="action-form" class="grid-form" data-write-only>
         <label>标签号<input name="label_no" type="text" required /></label>
         <label>灌装号<input name="fill_no" type="text" required /></label>
         <label>批次码<input name="batch_code" type="text" required /></label>
-        <label>状态<input name="status" type="text" required /></label>
+        <label>状态<select name="status" required>
+          <option value="草稿" selected>草稿（先建签）</option>
+          <option value="已封存">已封存（封存打签 · 同批单轨）</option>
+          <option value="作废">作废</option>
+        </select></label>
         <label>备注<input name="note" type="text" /></label>
         <button type="submit" data-write-only>提交写入</button>
       </form>
@@ -42,6 +51,7 @@
       </div>
       <pre id="cross-out" class="mono"></pre>
       <div id="readiness-box" class="muted" style="margin-top:10px"></div>
+      <div id="label-track-box" class="muted" style="margin-top:8px"></div>
     </section>
     <section class="card">
       <h2>阻断队列（只读）</h2>

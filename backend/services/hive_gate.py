@@ -38,6 +38,14 @@ def snapshot(shift_no: str) -> dict[str, Any]:
                 "SELECT * FROM label_seal WHERE fill_no=? ORDER BY id DESC LIMIT 1",
                 (fill["fill_no"],),
             ).fetchone()
+        # f07/wl Track A：标签读引用只挂「已封存正式单轨」，单独取正式行供轨道块联读。
+        official_label = None
+        if fill:
+            official_label = conn.execute(
+                "SELECT * FROM label_seal WHERE fill_no=? AND status='已封存' "
+                "ORDER BY id DESC LIMIT 1",
+                (fill["fill_no"],),
+            ).fetchone()
     snap = {
         "shift_no": shift_no,
         "hive": dict(hive) if hive else None,
@@ -48,8 +56,25 @@ def snapshot(shift_no: str) -> dict[str, Any]:
         "adulteration": dict(adul) if adul else None,
         "fill": dict(fill) if fill else None,
         "label": dict(label) if label else None,
+        "official_label": dict(official_label) if official_label else None,
     }
     snap["readiness"] = readiness_from_snapshot(snap)
+    seal_check = next(
+        (c for c in snap["readiness"]["checks"] if c["code"] == "seal_label"), None
+    )
+    fill_view = snap.get("fill") or {}
+    official_view = snap.get("official_label") or {}
+    snap["label_track"] = {
+        # 拍板轨道 A：已灌装键烙进蜂群切流账册，标签簿只认正式单轨；不设影子草稿双写轨。
+        "mode": "official_single",
+        "track": "official_single",
+        "fill_no": fill_view.get("fill_no"),
+        "fill_status": fill_view.get("status"),
+        "sealable": bool(seal_check and seal_check["ok"]),
+        "ok": bool(seal_check and seal_check["ok"]),
+        "reason": seal_check["detail"] if seal_check else "尚无灌装批：未灌装禁打标签封存",
+        "official_label_no": official_view.get("label_no"),
+    }
     return snap
 
 
@@ -72,6 +97,12 @@ def triage() -> dict[str, Any]:
             hints.append({"kind": "退蜜", "ref": row["shift_no"], "text": "退蜜判定禁封标签"})
         for row in conn.execute("SELECT * FROM fill_batch WHERE status='已出库'").fetchall():
             hints.append({"kind": "已出库", "ref": row["fill_no"], "text": "已出库灌装禁回退待灌"})
+        for row in conn.execute("SELECT * FROM fill_batch WHERE status='待灌'").fetchall():
+            hints.append({
+                "kind": "待灌装",
+                "ref": row["fill_no"],
+                "text": "灌装批仍待灌：未灌装禁打标签封存，标签齐套灯不得转绿；拒因停标签写口",
+            })
         for row in conn.execute("SELECT * FROM label_seal WHERE status='草稿'").fetchall():
             hints.append({"kind": "草稿标签", "ref": row["label_no"], "text": "草稿标签不得冒充已封存"})
         for row in conn.execute("SELECT * FROM label_seal WHERE status='已封存'").fetchall():

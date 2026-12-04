@@ -29,6 +29,28 @@ MIN_EXTRACT_GAP_HOURS = 72.0
 TARGET_BAUM_BAND = (38.0, 45.0)
 BRIX_BAND = (15.0, 22.0)
 
+# f07/wl 标签单轨（Track A 正式轨）：只有这些灌装态算「已灌」，才可挂已封存签；
+# 「待灌」一律剔出标签可打集合。齐套灯、label_svc 写口、hive_gate 联读共用此口径。
+FILL_SEALABLE_STATUSES = ("灌装中", "已完成")
+FILL_PAST_PENDING_STATUSES = ("灌装中", "已完成", "已出库")
+LABEL_OFFICIAL_STATUS = "已封存"
+LABEL_DRAFT_STATUS = "草稿"
+LABEL_VOID_STATUS = "作废"
+
+
+def fill_is_sealed_state(status: str | None) -> bool:
+    return status in FILL_SEALABLE_STATUSES
+
+
+def can_rollback_fill(old_status: str | None, new_status: str) -> tuple[bool, str]:
+    """已灌键烙进蜂群切流账册后拒回刷：越过「待灌」的灌装进度不得退回待灌。"""
+    if old_status in FILL_PAST_PENDING_STATUSES and new_status == "待灌":
+        return False, (
+            f"灌装批已进入「{old_status}」，已灌键拒回刷「待灌」，"
+            "灌装进度不可回退（否则标签册与灌装进度对不上）"
+        )
+    return True, "灌装状态可变更"
+
 
 def validate_status(table: str, status: str) -> None:
     allowed = ALLOWED_STATUS.get(table)
@@ -101,9 +123,9 @@ def can_open_fill(adul_status: str | None, comb_ok: bool, moisture_ok: bool, scr
 def can_seal_label(fill_status: str | None, adul_status: str | None, label_status: str | None) -> tuple[bool, str]:
     if adul_status == "退蜜":
         return False, "退蜜判定禁封标签"
-    if fill_status not in ("已完成", "灌装中"):
+    if fill_status not in FILL_SEALABLE_STATUSES:
         return False, "未灌装禁打标签封存"
-    if label_status == "已封存":
+    if label_status == LABEL_OFFICIAL_STATUS:
         return False, "已封存禁回改草稿标签"
     return True, "可封存标签"
 
